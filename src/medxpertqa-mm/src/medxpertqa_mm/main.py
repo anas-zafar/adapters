@@ -4,14 +4,14 @@ CLI entry point for the MedXpertQA-MM adapter.
 Run from src/medxpertqa-mm/:
 
     uv run medxpertqa-mm --output-dir ../../datasets/medxpertqa-mm
-    uv run medxpertqa-mm --output-dir ../../datasets/medxpertqa-mm-parity --split parity
+    uv run medxpertqa-mm --split parity --output-dir ../../datasets/medxpertqa-mm-parity
 """
 
 import argparse
 import logging
 from pathlib import Path
 
-from .adapter import MedXpertQAMMAdapter
+from .adapter import SPLITS, MedXpertQAMMAdapter
 
 # Default output dir: <repo>/datasets/<adapter_id>
 DEFAULT_OUTPUT_DIR = Path(__file__).resolve().parents[4] / "datasets" / "medxpertqa-mm"
@@ -46,9 +46,11 @@ def main() -> None:
     )
     parser.add_argument(
         "--split",
-        choices=["full", "parity"],
+        choices=list(SPLITS),
         default="full",
-        help="full: all 2,000 MM test questions; parity: stratified 10%% subset",
+        help="full: all 2,000 MM test questions; parity: the frozen 100-question "
+        "stratified parity set; parity-201: the frozen 10%% stratified set that "
+        "parity is drawn from",
     )
     parser.add_argument(
         "--source-dir",
@@ -78,7 +80,10 @@ def main() -> None:
         revision=args.revision,
     )
 
-    adapter.run()
+    try:
+        adapter.run()
+    except (RuntimeError, FileNotFoundError) as exc:
+        raise SystemExit(f"error: {exc}") from None
 
 
 if __name__ == "__main__":
